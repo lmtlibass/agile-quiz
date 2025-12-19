@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<title>Quiz Agile – Scrum & Kanban</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --pink:#DC2C8C;
+  --blue:#1B97B1;
+}
+*{box-sizing:border-box;user-select:none}
+body{
+  margin:0;
+  font-family:Inter, sans-serif;
+  background:radial-gradient(circle at top, #1b97b133, #000 70%),
+             url('https://www.transparenttextures.com/patterns/stardust.png');
+  color:#fff;
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.card{
+  width:95%;max-width:720px;
+  background:rgba(15,15,30,0.9);
+  border-radius:16px;
+  padding:32px;
+  box-shadow:0 0 40px #000;
+}
+h1{
+  font-family:Orbitron;
+  text-align:center;
+  color:var(--pink);
+}
+input,button{
+  width:100%;
+  padding:14px;
+  margin:10px 0;
+  border-radius:10px;
+  border:none;
+  font-size:16px;
+}
+button{
+  background:linear-gradient(135deg,var(--pink),var(--blue));
+  color:#fff;
+  font-weight:600;
+  cursor:pointer;
+}
+.option{
+  background:#111;
+  border:1px solid #333;
+  padding:14px;
+  border-radius:10px;
+  margin:10px 0;
+  cursor:pointer;
+}
+.option:hover{border-color:var(--blue)}
+.timer{
+  text-align:right;
+  font-weight:600;
+  color:var(--blue);
+}
+footer{
+  text-align:center;
+  opacity:.6;
+  margin-top:20px;
+}
+</style>
+</head>
+<body oncopy="return false" onpaste="return false" oncut="return false">
+
+<audio id="bgSound" loop>
+ <source src="https://cdn.pixabay.com/audio/2022/03/15/audio_4e3c1c8a7a.mp3" type="audio/mpeg">
+</audio>
+
+<div class="card" id="app"></div>
+
+<script>
+let app=document.getElementById('app');
+let user={},index=0,score=0,timer,seconds=45;
+let answersLog=[];
+
+const questions=[
+  {id:1,theme:"Agile",difficulty:"Easy",points:2,question:"Quelle est la valeur principale du Manifeste Agile ?",options:["Les processus et outils avant les individus","Le logiciel fonctionnel avant la documentation exhaustive","Les contrats avant la collaboration","La planification avant la réponse au changement"],correct:1},
+  {id:2,theme:"Agile",difficulty:"Easy",points:2,question:"Parmi les principes Agile, lequel est correct ?",options:["Livrer fréquemment un logiciel fonctionnel","Suivre strictement le plan initial","Favoriser la documentation plutôt que la collaboration","Limiter la participation du client"],correct:0},
+  {id:3,theme:"Scrum",difficulty:"Medium",points:3,question:"Quelle est la durée typique d’un sprint Scrum ?",options:["1 à 4 jours","1 à 4 semaines","1 à 4 mois","1 à 4 heures"],correct:1},
+  {id:4,theme:"Scrum",difficulty:"Medium",points:3,question:"Qui est responsable de maximiser la valeur du produit dans Scrum ?",options:["Scrum Master","Product Owner","Développeur","Stakeholder"],correct:1},
+  {id:5,theme:"Scrum",difficulty:"Medium",points:3,question:"Quel rôle n’existe pas dans Scrum ?",options:["Product Owner","Scrum Master","Développeur","Project Manager"],correct:3},
+  {id:6,theme:"Scrum",difficulty:"Easy",points:2,question:"Laquelle de ces activités n’est pas une cérémonie Scrum ?",options:["Daily Stand-up","Sprint Review","Rétrospective","Benchmarking"],correct:3},
+  {id:7,theme:"Agile",difficulty:"Medium",points:3,question:"Dans Agile, l’adaptation est possible grâce à :",options:["Une planification initiale stricte","Des feedbacks fréquents et itératifs","Des contrats fixes","La documentation exhaustive"],correct:1},
+  {id:8,theme:"Scrum",difficulty:"Medium",points:3,question:"Quel artefact Scrum contient la liste priorisée des besoins du client ?",options:["Sprint Backlog","Product Backlog","Burndown Chart","Kanban Board"],correct:1},
+  {id:9,theme:"Scrum",difficulty:"Medium",points:3,question:"Que représente le Burndown Chart ?",options:["La liste des tâches du sprint","L’avancement du sprint dans le temps","La liste des fonctionnalités du produit","Les risques du projet"],correct:1},
+  {id:10,theme:"Scrum",difficulty:"Easy",points:2,question:"Le Daily Stand-up dure généralement :",options:["5 minutes","15 minutes","30 minutes","1 heure"],correct:1},
+  {id:11,theme:"Agile",difficulty:"Easy",points:2,question:"Agile favorise la documentation exhaustive sur le logiciel fonctionnel.",options:["Vrai","Faux"],correct:1},
+  {id:12,theme:"Agile",difficulty:"Easy",points:2,question:"Scrum est une méthode Agile populaire.",options:["Vrai","Faux"],correct:0},
+  {id:13,theme:"Scrum",difficulty:"Medium",points:3,question:"Le Product Owner décide seul de la façon dont le sprint est exécuté.",options:["Vrai","Faux"],correct:1},
+  {id:14,theme:"Agile",difficulty:"Medium",points:3,question:"Les équipes Agile sont auto-organisées.",options:["Vrai","Faux"],correct:0},
+  {id:15,theme:"Agile",difficulty:"Medium",points:3,question:"Une rétrospective a lieu à la fin de chaque sprint pour améliorer le processus.",options:["Vrai","Faux"],correct:0},
+  {id:16,theme:"Scrum",difficulty:"Hard",points:5,question:"Expliquez la différence entre le Product Backlog et le Sprint Backlog.",options:["Product Backlog = toutes les fonctionnalités, Sprint Backlog = tâches du sprint","Product Backlog = tâches du sprint, Sprint Backlog = toutes les fonctionnalités"],correct:0},
+  {id:17,theme:"Agile",difficulty:"Hard",points:5,question:"Nommez deux avantages de l’approche Agile par rapport aux méthodes traditionnelles.",options:["Livraisons fréquentes et adaptation rapide","Documentation exhaustive et plan rigide"],correct:0},
+  {id:18,theme:"Scrum",difficulty:"Hard",points:5,question:"Décrivez brièvement le rôle du Scrum Master dans une équipe Agile.",options:["Facilite l’équipe, supprime les obstacles","Décide des priorités produit"],correct:0},
+  {id:19,theme:"Agile",difficulty:"Hard",points:5,question:"Qu’est-ce qu’une user story et pourquoi est-elle importante ?",options:["Description brève d’une fonctionnalité, centré utilisateur","Documentation technique détaillée"],correct:0},
+  {id:20,theme:"Agile",difficulty:"Hard",points:5,question:"Donnez un exemple concret de feedback rapide et comment il peut influencer le produit.",options:["Feedback client régulier -> adaptation produit","Réunion annuelle -> ajustement plan"],correct:0}
+].sort(()=>Math.random()-0.5);
+
+function start(){
+ app.innerHTML=`<h1>Quiz Agile</h1>
+ <input id='name' placeholder='Nom complet' />
+ <input id='email' placeholder='Email' />
+ <button onclick='begin()'>Démarrer le quiz</button>`;
+}
+
+function begin(){
+ user.name=document.getElementById('name').value;
+ user.email=document.getElementById('email').value;
+ if(!user.name||!user.email)return alert('Informations requises');
+ document.getElementById('bgSound').play();
+ loadQuestion();
+}
+
+function loadQuestion(){
+ if(index>=questions.length)return endQuiz();
+ seconds=45;
+ const q=questions[index];
+ app.innerHTML=`<div class='timer'>⏱ ${seconds}s</div>
+ <h2>${q.question}</h2>
+ ${q.options.map((o,i)=>`<div class='option' onclick='answer(${i})'>${o}</div>`).join('')}`;
+ timer=setInterval(()=>{
+  seconds--;
+  document.querySelector('.timer').innerText=`⏱ ${seconds}s`;
+  if(seconds<=0){clearInterval(timer);answer(-1);}
+ },1000);
+}
+
+function answer(i){
+ clearInterval(timer);
+ const q=questions[index];
+ answersLog.push({
+  Nom:user.name,Email:user.email,Theme:q.theme,Difficulté:q.difficulty,
+  Question:q.question,Reponse_Donnee:i>=0?q.options[i]:"Aucune",
+  Bonne_Reponse:q.options[q.correct],Resultat:i===q.correct?"Trouvée":"Faussée",
+  Points:q.points,Points_Obtenus:i===q.correct?q.points:0
+ });
+ if(i===q.correct)score+=q.points;
+ index++;
+ setTimeout(loadQuestion,500);
+}
+
+function endQuiz(){
+ const totalPoints = questions.reduce((acc,q)=>acc+q.points,0);
+ app.innerHTML=`<h1>Terminé</h1>
+                <p>${user.name}</p>
+                <p>Score : <strong>${score} / ${totalPoints}</strong></p>
+                <p>Merci ! Vos résultats ont été enregistrés.</p>`;
+
+ // Envoi des résultats au serveur
+ fetch('/save-result', {
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body: JSON.stringify({user,score,totalPoints,answersLog,date:new Date().toISOString()})
+ }).then(res=>console.log('Résultat enregistré'))
+   .catch(err=>console.error('Erreur sauvegarde',err));
+}
+
+window.onblur=()=>location.reload();
+start();
+</script>
+</body>
+</html>
